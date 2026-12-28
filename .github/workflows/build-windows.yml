@@ -48,34 +48,40 @@ jobs:
           if (-not (Test-Path $csc)) {
             $csc = Join-Path $env:SystemRoot "Microsoft.NET\Framework\v4.0.30319\csc.exe"
           }
-          New-Item -ItemType Directory -Path "stage/installer", "stage/portable", "dist" -Force | Out-Null
+          $root = (Get-Location).Path
+          New-Item -ItemType Directory -Path (Join-Path $root "stage\installer"), (Join-Path $root "stage\portable"), (Join-Path $root "dist") -Force | Out-Null
+
+          $outExe = Join-Path $root "stage\installer\LuminaEmby.exe"
+          $iconFile = Join-Path $root "build\icon.ico"
+          $srcFile = Join-Path $root "src\LuminaHost.cs"
 
           & $csc /nologo /utf8output /target:winexe /optimize+ `
-            /out:"stage/installer/LuminaEmby.exe" `
-            /win32icon:"build/icon.ico" `
+            "/out:$outExe" `
+            "/win32icon:$iconFile" `
             /reference:System.dll `
             /reference:System.Core.dll `
             /reference:System.Drawing.dll `
             /reference:System.Windows.Forms.dll `
             /reference:System.Web.Extensions.dll `
-            "src/LuminaHost.cs"
+            "$srcFile"
 
           if ($LASTEXITCODE -ne 0) {
             throw "csc.exe compilation failed with exit code $LASTEXITCODE"
           }
-          Write-Host "Built LuminaEmby.exe successfully."
+          Write-Host "Built LuminaEmby.exe successfully: $outExe"
 
       - name: 打包绿色便携版 (.zip)
         shell: pwsh
         run: |
           $ver = "${{ steps.meta.outputs.version }}"
-          $portableDir = "stage/portable/Lumina-Emby-WinUI3-Portable"
+          $root = (Get-Location).Path
+          $portableDir = Join-Path $root "stage\portable\Lumina-Emby-WinUI3-Portable"
           New-Item -ItemType Directory -Path $portableDir -Force | Out-Null
 
-          Copy-Item "stage/installer/LuminaEmby.exe" "$portableDir/LuminaEmby.exe"
-          Copy-Item "build/icon.ico" "$portableDir/icon.ico"
-          Copy-Item "web" "$portableDir/web" -Recurse
-          Set-Content -Path "$portableDir/portable.flag" -Value "Portable mode enabled: settings are stored in ./data/" -Encoding UTF8
+          Copy-Item (Join-Path $root "stage\installer\LuminaEmby.exe") (Join-Path $portableDir "LuminaEmby.exe")
+          Copy-Item (Join-Path $root "build\icon.ico") (Join-Path $portableDir "icon.ico")
+          Copy-Item (Join-Path $root "web") (Join-Path $portableDir "web") -Recurse
+          Set-Content -Path (Join-Path $portableDir "portable.flag") -Value "Portable mode enabled: settings are stored in ./data/" -Encoding UTF8
 
           $readmeLines = @(
             "Lumina Emby WinUI 3 绿色便携版 ($ver)",
@@ -84,25 +90,33 @@ jobs:
             "2. 当前目录包含 portable.flag，所有配置与 Emby 服务器信息将保存在本目录 data 文件夹内，可随 U 盘拷贝。",
             "3. 快捷键 T 可随时切换深色/浅色 WinUI 3 主题。"
           )
-          Set-Content -Path "$portableDir/使用说明.txt" -Value ($readmeLines -join "`r`n") -Encoding UTF8
+          Set-Content -Path (Join-Path $portableDir "使用说明.txt") -Value ($readmeLines -join "`r`n") -Encoding UTF8
 
-          $zipOut = "dist/Lumina-Emby-WinUI3-Portable-$ver-x64.zip"
-          Compress-Archive -Path "$portableDir/*" -DestinationPath $zipOut -Force
+          $zipOut = Join-Path $root "dist\Lumina-Emby-WinUI3-Portable-$ver-x64.zip"
+          Compress-Archive -Path (Join-Path $portableDir "*") -DestinationPath $zipOut -Force
           Write-Host "Created portable zip: $zipOut"
 
       - name: 打包可安装向导程序 (.exe)
         shell: pwsh
         run: |
           $ver = "${{ steps.meta.outputs.version }}"
+          $root = (Get-Location).Path
           $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
           if (-not (Test-Path $makensis)) {
-            choco install nsis -y --no-progress
+            $cmd = Get-Command makensis -ErrorAction SilentlyContinue
+            if ($cmd) {
+              $makensis = $cmd.Source
+            } else {
+              choco install nsis -y --no-progress
+              $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+            }
           }
-          & $makensis "/DAPP_VERSION=$ver" "installer/lumina-setup.nsi"
+          $nsiFile = Join-Path $root "installer\lumina-setup.nsi"
+          & $makensis "/DAPP_VERSION=$ver" "$nsiFile"
           if ($LASTEXITCODE -ne 0) {
             throw "NSIS build failed with exit code $LASTEXITCODE"
           }
-          Get-ChildItem dist
+          Get-ChildItem (Join-Path $root "dist")
 
       - name: 上传构建产物 (GitHub Actions Artifacts)
         uses: actions/upload-artifact@v4
