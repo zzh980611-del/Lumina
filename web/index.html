@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumina Emby</title>
+  <meta id="themeColorMeta" name="theme-color" content="#202020" />
+  <link rel="icon" href="favicon.ico" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <div class="titlebar-left">
+      <div class="brand-mark">L</div>
+      <span class="brand-name">Lumina Emby</span>
+    </div>
+
+    <div class="titlebar-center">
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <input id="globalSearchInput" type="text" placeholder="搜索电影、剧集、演员..." />
+      </div>
+    </div>
+
+    <div class="titlebar-right">
+      <div class="tb-actions">
+        <button id="quickThemeBtn" class="pill-btn" title="切换 WinUI 3 黑白主题 (T)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span id="quickThemeLabel">深色 Mica</span>
+        </button>
+        <button id="serverStatusPill" class="pill-btn" title="管理 Emby 服务器">
+          <span id="serverStatusDot" class="status-dot demo"></span>
+          <span id="serverStatusText">演示模式</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <nav class="nav-group">
+          <button class="nav-item active" data-view="home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+            首页
+          </button>
+          <button class="nav-item" data-view="library">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            媒体库
+          </button>
+          <button class="nav-item" data-view="favorites">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 20.5s-7-4.3-9.2-8.1C1 9.5 2.5 5.4 6.3 5A5.3 5.3 0 0 1 12 8.1 5.3 5.3 0 0 1 17.7 5c3.8.4 5.3 4.5 3.5 7.4-2.2 3.8-9.2 8.1-9.2 8.1z"/></svg>
+            收藏
+          </button>
+          <button class="nav-item" data-view="local">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
+            本地播放
+          </button>
+        </nav>
+
+        <div id="libraryQuickNav" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          设置
+        </button>
+        <div class="theme-switch" aria-label="WinUI 3 黑白主题切换">
+          <button class="theme-seg-btn" data-set-theme="dark">深色</button>
+          <button class="theme-seg-btn" data-set-theme="light">浅色</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section id="view-home" class="view-section active">
+        <div id="heroContainer"></div>
+
+        <div class="section-header">
+          <h2 class="section-title">继续观看</h2>
+          <button id="refreshHomeBtn" class="btn btn-sm btn-ghost">刷新</button>
+        </div>
+        <div id="resumeGrid" class="poster-grid"></div>
+
+        <div class="section-header">
+          <h2 class="section-title">最近添加</h2>
+        </div>
+        <div id="latestGrid" class="poster-grid"></div>
+      </section>
+
+      <section id="view-library" class="view-section">
+        <h1 class="page-heading">媒体库</h1>
+        <div class="filter-bar">
+          <div id="libraryChips" class="chip-row"></div>
+          <select id="librarySortSelect" class="select-input">
+            <option value="DateCreated:Descending">最近添加</option>
+            <option value="CommunityRating:Descending">评分最高</option>
+            <option value="PremiereDate:Descending">上映年份</option>
+            <option value="SortName:Ascending">名称 A-Z</option>
+          </select>
+        </div>
+        <div id="libraryGrid" class="poster-grid"></div>
+      </section>
+
+      <section id="view-favorites" class="view-section">
+        <h1 class="page-heading">我的收藏</h1>
+        <div id="favoritesGrid" class="poster-grid"></div>
+      </section>
+
+      <section id="view-local" class="view-section">
+        <h1 class="page-heading">本地播放</h1>
+        <div id="localDropzone" class="dropzone">
+          <div class="dropzone-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M20 16.5v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-2"/></svg>
+          </div>
+          <h3>拖入本地视频与字幕文件</h3>
+          <p>支持 MP4 / MKV / WebM / MOV 与 SRT / ASS / SSA / VTT / LRC；打开视频时自动加载同目录同名外挂字幕</p>
+          <div class="btn-row" style="justify-content:center;">
+            <button id="openLocalVideoBtn" class="btn btn-primary">选择本地视频</button>
+            <button id="openDemoPlayerBtn" class="btn">体验双语字幕演示</button>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">最近播放</h2>
+        </div>
+        <div id="recentLocalList" class="recent-list"></div>
+      </section>
+
+      <section id="view-settings" class="view-section">
+        <h1 class="page-heading">设置</h1>
+
+        <div class="settings-stack">
+          <div>
+            <div class="settings-group-title">个性化与主题</div>
+            <div class="settings-cards">
+              <div class="settings-card">
+                <div class="card-title">WinUI 3 外观模式</div>
+                <div class="card-desc">选择深色 Mica、浅色 Mica 或跟随 Windows 系统主题（快捷键 T 可随时切换）。</div>
+                <div class="theme-cards">
+                  <div class="theme-option" data-theme-card="dark">
+                    <div class="theme-swatch swatch-dark"></div>
+                    <div style="font-size:13px;font-weight:600;">深色模式</div>
+                  </div>
+                  <div class="theme-option" data-theme-card="light">
+                    <div class="theme-swatch swatch-light"></div>
+                    <div style="font-size:13px;font-weight:600;">浅色模式</div>
+                  </div>
+                  <div class="theme-option" data-theme-card="system">
+                    <div class="theme-swatch swatch-system"></div>
+                    <div style="font-size:13px;font-weight:600;">跟随系统</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="settings-group-title">Emby 服务器</div>
+            <div class="settings-cards">
+              <div class="settings-card">
+                <div class="card-title">私有服务器连接</div>
+                <div class="card-desc" style="margin-bottom:14px;">通过原生 Windows 进程代理直连，无浏览器跨域（CORS）与局域网自签名证书限制。</div>
+
+                <div class="form-field">
+                  <label>服务器地址</label>
+                  <input id="embyUrlInput" class="text-input" placeholder="例如：http://192.168.1.10:8096 或 https://emby.example.com" />
+                </div>
+
+                <div class="pop-tabs" style="grid-template-columns:1fr 1fr;max-width:300px;margin-bottom:12px;">
+                  <button class="pop-tab active" data-auth-tab="password">账号密码登录</button>
+                  <button class="pop-tab" data-auth-tab="apikey">API Key 登录</button>
+                </div>
+
+                <div id="authPanePassword">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="form-field">
+                      <label>用户名</label>
+                      <input id="embyUserInput" class="text-input" placeholder="输入 Emby 用户名" />
+                    </div>
+                    <div class="form-field">
+                      <label>密码</label>
+                      <input id="embyPassInput" type="password" class="text-input" placeholder="无密码可留空" />
+                    </div>
+                  </div>
+                </div>
+
+                <div id="authPaneApikey" style="display:none;">
+                  <div class="form-field">
+                    <label>Emby API Key</label>
+                    <input id="embyApiKeyInput" class="text-input" placeholder="在 Emby 后台 -> 高级 -> API 密钥 中生成" />
+                  </div>
+                </div>
+
+                <div class="btn-row">
+                  <button id="connectEmbyBtn" class="btn btn-primary btn-sm">连接并保存</button>
+                  <button id="switchDemoBtn" class="btn btn-sm">切回演示模式</button>
+                </div>
+                <div id="savedServersList" style="margin-top:14px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="settings-group-title">播放与解码</div>
+            <div class="settings-cards">
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div>
+                    <div class="card-title">优先原画直连 (Direct Play)</div>
+                    <div class="card-desc">不兼容封装或音频编码时自动回落至 Emby 兼容转码流</div>
+                  </div>
+                  <input id="preferDirectPlayChk" class="fluent-toggle" type="checkbox" checked />
+                </div>
+              </div>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div>
+                    <div class="card-title">本地自动加载同目录同名字幕</div>
+                    <div class="card-desc">打开本地视频时自动匹配同目录下的 SRT / ASS / VTT 字幕轨</div>
+                  </div>
+                  <input id="autoCompanionSubChk" class="fluent-toggle" type="checkbox" checked />
+                </div>
+              </div>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div style="flex:1;">
+                    <div class="card-title">外部播放器（可选）</div>
+                    <div class="card-desc">绑定 mpv.exe 或 PotPlayerMini64.exe，用于特殊编码硬解直通</div>
+                  </div>
+                  <div style="display:flex;gap:8px;width:320px;">
+                    <input id="externalPlayerInput" class="text-input" placeholder="未配置（默认内置播放器）" readonly />
+                    <button id="browseExtPlayerBtn" class="btn btn-sm">浏览</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="settings-group-title">键盘快捷键</div>
+            <div class="settings-cards">
+              <div class="settings-card">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px;font-size:13px;color:var(--text-secondary);">
+                  <div><b style="color:var(--text-primary);">Space</b>：播放 / 暂停</div>
+                  <div><b style="color:var(--text-primary);">← / →</b>：快退 / 快进 10 秒</div>
+                  <div><b style="color:var(--text-primary);">C</b>：显示 / 隐藏字幕</div>
+                  <div><b style="color:var(--text-primary);">S</b>：双语字幕上下互换</div>
+                  <div><b style="color:var(--text-primary);">[ / ]</b>：主字幕延迟 -0.1s / +0.1s</div>
+                  <div><b style="color:var(--text-primary);">B</b>：盲听遮罩（外语精听）</div>
+                  <div><b style="color:var(--text-primary);">P</b>：保存带字幕高清 PNG 截图</div>
+                  <div><b style="color:var(--text-primary);">F / T</b>：全屏 / 切换黑白主题</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-panel">
+      <button id="closeDetailBtn" class="modal-close">✕</button>
+      <div id="detailHero" class="detail-hero"></div>
+      <div id="detailContent" class="detail-content"></div>
+    </div>
+  </div>
+
+  <div id="playerOverlay" class="player-overlay">
+    <div id="playerStage" class="player-stage">
+      <video id="videoEl" class="player-video" playsinline></video>
+
+      <div id="subtitleStage" class="subtitle-stage">
+        <div id="subtitleBox" class="subtitle-box" style="display:none;">
+          <div id="subPrimaryLine" class="sub-line"></div>
+          <div id="subSecondaryLine" class="sub-line"></div>
+        </div>
+      </div>
+
+      <div class="osd-top">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button id="playerBackBtn" class="osd-btn" title="返回片库 (Esc)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            返回
+          </button>
+          <div>
+            <div id="playerTitle" style="font-size:15px;font-weight:600;"></div>
+            <div id="playerSubTitle" style="font-size:12px;color:rgba(255,255,255,0.68);"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="extPlayNowBtn" class="osd-btn" title="用外部播放器打开" style="display:none;">外部播放</button>
+          <button id="toggleTranscriptBtn" class="osd-btn" title="台词侧边栏">台词列表</button>
+        </div>
+      </div>
+
+      <div class="osd-bottom">
+        <div id="timelineWrap" class="timeline-wrap">
+          <div class="timeline-track">
+            <div id="timelineAb" class="timeline-ab" style="display:none;"></div>
+            <div id="timelineFill" class="timeline-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="controls-left">
+            <button id="playPauseBtn" class="osd-btn" title="播放/暂停 (Space)">▶</button>
+            <button id="seekBackBtn" class="osd-btn" title="后退 10 秒">-10s</button>
+            <button id="seekFwdBtn" class="osd-btn" title="前进 10 秒">+10s</button>
+            <button id="muteBtn" class="osd-btn" title="静音 (M)">🔊</button>
+            <input id="volumeSlider" class="vol-slider" type="range" min="0" max="1" step="0.02" value="0.9" />
+            <span id="timeReadout" class="time-readout">00:00 / 00:00</span>
+          </div>
+
+          <div class="controls-right">
+            <button id="abLoopBtn" class="osd-btn" title="A-B 复读">A-B</button>
+            <button id="blindSubBtn" class="osd-btn" title="盲听遮罩 (B)">盲听</button>
+            <button id="screenshotBtn" class="osd-btn" title="带字幕截图 (P)">截图</button>
+            <button id="speedBtn" class="osd-btn" title="倍速">1.0x</button>
+            <button id="videoToolsBtn" class="osd-btn" title="画面与音轨">画质</button>
+            <button id="subtitleStudioBtn" class="osd-btn active" title="全能字幕中心">字幕</button>
+            <button id="fullscreenBtn" class="osd-btn" title="全屏 (F)">⛶</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="subtitlePopover" class="player-popover">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <strong style="font-size:14px;">全能字幕中心</strong>
+          <div style="display:flex;gap:6px;">
+            <button id="subVisibleToggleBtn" class="mini-btn active">已开启</button>
+            <button id="swapDualSubBtn" class="mini-btn" title="上下互换 (S)">⇅ 互换双语</button>
+          </div>
+        </div>
+
+        <div class="pop-tabs">
+          <button class="pop-tab active" data-sub-tab="tracks">双轨 & 同步</button>
+          <button class="pop-tab" data-sub-tab="style">样式工作室</button>
+          <button class="pop-tab" data-sub-tab="tools">编码 & 在线</button>
+        </div>
+
+        <div id="subPane-tracks" class="pop-pane active">
+          <div class="form-field">
+            <label>主字幕轨道（上方）</label>
+            <select id="primaryTrackSelect" class="select-input" style="width:100%;"></select>
+          </div>
+          <div class="sub-row">
+            <span>主字幕时间轴微调</span>
+            <div class="offset-bar">
+              <button class="mini-btn" data-offset-target="primary" data-delta="-0.5">-0.5s</button>
+              <button class="mini-btn" data-offset-target="primary" data-delta="-0.1">-0.1s</button>
+              <span id="primaryOffsetVal" style="min-width:46px;text-align:center;font-family:var(--font-mono);">0.0s</span>
+              <button class="mini-btn" data-offset-target="primary" data-delta="0.1">+0.1s</button>
+              <button class="mini-btn" data-offset-target="primary" data-delta="0.5">+0.5s</button>
+            </div>
+          </div>
+
+          <div class="form-field" style="margin-top:12px;">
+            <label>副字幕轨道（下方双语）</label>
+            <select id="secondaryTrackSelect" class="select-input" style="width:100%;"></select>
+          </div>
+          <div class="sub-row">
+            <span>副字幕时间轴微调</span>
+            <div class="offset-bar">
+              <button class="mini-btn" data-offset-target="secondary" data-delta="-0.5">-0.5s</button>
+              <button class="mini-btn" data-offset-target="secondary" data-delta="-0.1">-0.1s</button>
+              <span id="secondaryOffsetVal" style="min-width:46px;text-align:center;font-family:var(--font-mono);">0.0s</span>
+              <button class="mini-btn" data-offset-target="secondary" data-delta="0.1">+0.1s</button>
+              <button class="mini-btn" data-offset-target="secondary" data-delta="0.5">+0.5s</button>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:14px;">
+            <button id="loadLocalSubBtn" class="btn btn-primary btn-sm" style="flex:1;">+ 加载本地字幕</button>
+            <button id="exportDualSrtBtn" class="btn btn-sm">导出双语 SRT</button>
+          </div>
+        </div>
+
+        <div id="subPane-style" class="pop-pane">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="presetChips"></div>
+
+          <div class="sub-row">
+            <span>字体</span>
+            <select id="subFontFamily" class="select-input" style="width:185px;">
+              <option value='"Microsoft YaHei UI", "Segoe UI", sans-serif'>微软雅黑 UI</option>
+              <option value='"Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif'>Segoe UI Variable</option>
+              <option value='"SimSun", "Songti SC", serif'>宋体 (电影文艺)</option>
+              <option value='"KaiTi", "Kaiti SC", serif'>楷体</option>
+              <option value='"Cascadia Code", Consolas, monospace'>等宽字体</option>
+            </select>
+          </div>
+          <div class="sub-row">
+            <span>主字号 (<b id="valFontSize">30</b>px)</span>
+            <input id="subFontSize" type="range" min="16" max="54" value="30" />
+          </div>
+          <div class="sub-row">
+            <span>副字号比例 (<b id="valSecScale">78</b>%)</span>
+            <input id="subSecScale" type="range" min="50" max="100" value="78" />
+          </div>
+          <div class="sub-row">
+            <span>底部位置 (<b id="valBottomOffset">8</b>%)</span>
+            <input id="subBottomOffset" type="range" min="2" max="32" value="8" />
+          </div>
+          <div class="sub-row">
+            <span>主 / 副字幕颜色</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="subPrimaryColor" type="color" value="#ffffff" />
+              <input id="subSecondaryColor" type="color" value="#d6dae3" />
+            </div>
+          </div>
+          <div class="sub-row">
+            <span>描边粗细 (<b id="valStroke">2</b>px)</span>
+            <input id="subStrokeWidth" type="range" min="0" max="5" step="0.5" value="2" />
+          </div>
+          <div class="sub-row">
+            <span>背景黑底透明度 (<b id="valBgOpacity">45</b>%)</span>
+            <input id="subBgOpacity" type="range" min="0" max="90" value="45" />
+          </div>
+          <div class="sub-row">
+            <span>粗体显示</span>
+            <input id="subBoldChk" class="fluent-toggle" type="checkbox" />
+          </div>
+        </div>
+
+        <div id="subPane-tools" class="pop-pane">
+          <div class="form-field">
+            <label>乱码修复：重新解码当前外挂字幕编码</label>
+            <div style="display:flex;gap:8px;">
+              <select id="subEncodingSelect" class="select-input" style="flex:1;">
+                <option value="auto">智能检测 (UTF-8 / GB18030)</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="gb18030">简体中文 (GB18030 / GBK)</option>
+                <option value="big5">繁体中文 (Big5)</option>
+                <option value="shift-jis">日文 (Shift-JIS)</option>
+                <option value="euc-kr">韩文 (EUC-KR)</option>
+                <option value="utf-16le">UTF-16 LE</option>
+              </select>
+              <button id="redecodeSubBtn" class="btn btn-sm">应用</button>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--stroke-divider);margin:14px 0;padding-top:12px;">
+            <label style="display:block;font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">Emby 在线字幕搜索与下载</label>
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+              <select id="embyRemoteSubLang" class="select-input" style="flex:1;">
+                <option value="chi">中文 (Chinese)</option>
+                <option value="eng">英文 (English)</option>
+                <option value="jpn">日文 (Japanese)</option>
+              </select>
+              <button id="searchRemoteSubBtn" class="btn btn-primary btn-sm">搜索字幕</button>
+            </div>
+            <div id="remoteSubResults" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:12px;color:var(--text-muted);">连接真实 Emby 服务器播放影片后，可直接检索并下载在线字幕。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="videoToolsPopover" class="player-popover" style="width:320px;">
+        <strong style="display:block;font-size:14px;margin-bottom:12px;">画面、音轨与色彩</strong>
+        <div class="sub-row">
+          <span>画面比例</span>
+          <select id="aspectRatioSelect" class="select-input">
+            <option value="contain">原始自适应</option>
+            <option value="cover">铺满裁剪</option>
+            <option value="fill">拉伸填充</option>
+          </select>
+        </div>
+        <div class="sub-row">
+          <span>亮度</span>
+          <input id="filterBrightness" type="range" min="50" max="150" value="100" />
+        </div>
+        <div class="sub-row">
+          <span>对比度</span>
+          <input id="filterContrast" type="range" min="50" max="150" value="100" />
+        </div>
+        <div class="sub-row">
+          <span>饱和度</span>
+          <input id="filterSaturate" type="range" min="0" max="180" value="100" />
+        </div>
+        <div id="audioTrackWrap" class="form-field" style="margin-top:10px;display:none;">
+          <label>Emby 音轨切换（自动请求转码音轨流）</label>
+          <select id="audioTrackSelect" class="select-input" style="width:100%;"></select>
+        </div>
+        <button id="resetVideoFiltersBtn" class="btn btn-sm" style="width:100%;margin-top:8px;">重置画质参数</button>
+      </div>
+    </div>
+
+    <aside id="transcriptSidebar" class="transcript-sidebar">
+      <div class="ts-header">
+        <div class="ts-title-row">
+          <strong style="font-size:14px;">交互式台词侧边栏</strong>
+          <div style="display:flex;gap:6px;">
+            <button id="repeatCueBtn" class="mini-btn" title="循环当前台词">单句循环</button>
+            <button id="closeTranscriptBtn" class="mini-btn">✕</button>
+          </div>
+        </div>
+        <input id="transcriptSearchInput" class="text-input" style="height:32px;" placeholder="搜索台词关键词..." />
+      </div>
+      <div id="transcriptList" class="ts-list"></div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="desktop-bridge.js"></script>
+  <script src="subtitle-engine.js"></script>
+  <script src="emby-client.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
