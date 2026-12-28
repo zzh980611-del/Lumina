@@ -47,7 +47,7 @@ public partial class MainWindow : Window
     private WindowState _prevWindowState = WindowState.Normal;
     private WindowStyle _prevWindowStyle = WindowStyle.SingleBorderWindow;
     private ResizeMode _prevResizeMode = ResizeMode.CanResize;
-    private bool _suppressComboEvents = false;
+    private bool _suppressComboEvents = true;
     private bool _subVisible = true;
     private double _subDelay = 0.0;
     private double? _abStart;
