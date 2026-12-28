@@ -1,0 +1,130 @@
+name: Build Lumina Emby Windows (EXE + Portable ZIP)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号 (例如 1.0.0)'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 确定构建版本号
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event.inputs.version }}" -ne "") {
+            $ver = "${{ github.event.inputs.version }}"
+          } elseif ("${{ github.ref_type }}" -eq "tag") {
+            $ver = "${{ github.ref_name }}".TrimStart('v')
+          } else {
+            $ver = "1.0.0"
+          }
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v$ver-latest" }
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Target Version: $ver | Release Tag: $tag"
+
+      - name: 编译原生 Windows 客户端 (LuminaEmby.exe)
+        shell: pwsh
+        run: |
+          $csc = Join-Path $env:SystemRoot "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) {
+            $csc = Join-Path $env:SystemRoot "Microsoft.NET\Framework\v4.0.30319\csc.exe"
+          }
+          New-Item -ItemType Directory -Path "stage/installer", "stage/portable", "dist" -Force | Out-Null
+
+          & $csc /nologo /utf8output /target:winexe /optimize+ `
+            /out:"stage/installer/LuminaEmby.exe" `
+            /win32icon:"build/icon.ico" `
+            /reference:System.dll `
+            /reference:System.Core.dll `
+            /reference:System.Drawing.dll `
+            /reference:System.Windows.Forms.dll `
+            /reference:System.Web.Extensions.dll `
+            "src/LuminaHost.cs"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "csc.exe compilation failed with exit code $LASTEXITCODE"
+          }
+          Write-Host "Built LuminaEmby.exe successfully."
+
+      - name: 打包绿色便携版 (.zip)
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $portableDir = "stage/portable/Lumina-Emby-WinUI3-Portable"
+          New-Item -ItemType Directory -Path $portableDir -Force | Out-Null
+
+          Copy-Item "stage/installer/LuminaEmby.exe" "$portableDir/LuminaEmby.exe"
+          Copy-Item "build/icon.ico" "$portableDir/icon.ico"
+          Copy-Item "web" "$portableDir/web" -Recurse
+          Set-Content -Path "$portableDir/portable.flag" -Value "Portable mode enabled: settings are stored in ./data/" -Encoding UTF8
+
+          $readmeLines = @(
+            "Lumina Emby WinUI 3 绿色便携版 ($ver)",
+            "=====================================",
+            "1. 直接双击 LuminaEmby.exe 即可运行，无需安装任何运行环境。",
+            "2. 当前目录包含 portable.flag，所有配置与 Emby 服务器信息将保存在本目录 data 文件夹内，可随 U 盘拷贝。",
+            "3. 快捷键 T 可随时切换深色/浅色 WinUI 3 主题。"
+          )
+          Set-Content -Path "$portableDir/使用说明.txt" -Value ($readmeLines -join "`r`n") -Encoding UTF8
+
+          $zipOut = "dist/Lumina-Emby-WinUI3-Portable-$ver-x64.zip"
+          Compress-Archive -Path "$portableDir/*" -DestinationPath $zipOut -Force
+          Write-Host "Created portable zip: $zipOut"
+
+      - name: 打包可安装向导程序 (.exe)
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+          }
+          & $makensis "/DAPP_VERSION=$ver" "installer/lumina-setup.nsi"
+          if ($LASTEXITCODE -ne 0) {
+            throw "NSIS build failed with exit code $LASTEXITCODE"
+          }
+          Get-ChildItem dist
+
+      - name: 上传构建产物 (GitHub Actions Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumina-Emby-WinUI3-v${{ steps.meta.outputs.version }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+          retention-days: 90
+
+      - name: 自动发布到 GitHub Releases（支持直接下载 .exe 与 .zip）
+        uses: softprops/action-gh-release@v2
+        continue-on-error: true
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Lumina Emby WinUI 3 v${{ steps.meta.outputs.version }}
+          body: |
+            Windows 11 WinUI 3 风格 Emby 独立客户端（零依赖）：
+            - **标准安装程序 (.exe)**：支持自定义安装目录、桌面快捷方式、开始菜单及系统卸载。
+            - **绿色便携版 (.zip)**：解压后双击 `LuminaEmby.exe` 即用，配置保存在同目录 `data` 文件夹内。
+          files: |
+            dist/*.exe
+            dist/*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
