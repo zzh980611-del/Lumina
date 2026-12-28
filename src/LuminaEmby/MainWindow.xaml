@@ -1,0 +1,698 @@
+<Window x:Class="LuminaEmby.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lumina Emby"
+        Width="1380" Height="860"
+        MinWidth="1020" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppMicaBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"
+        AllowDrop="True"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Drop="Window_Drop">
+
+    <Grid>
+        <!-- ==================== Main Shell (Mambo-Style WinUI 3 NavigationView) ==================== -->
+        <Grid x:Name="MainShellGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="228" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Navigation Rail (Pinned Top + Scrollable Libraries + Pinned Bottom!) -->
+            <Grid Grid.Column="0" Background="{DynamicResource AppMicaBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Brand Header + Fixed Core Nav -->
+                <StackPanel Grid.Row="0" Margin="10,14,10,6">
+                    <StackPanel Orientation="Horizontal" Margin="8,2,0,14" VerticalAlignment="Center">
+                        <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource AccentBrush}">
+                            <TextBlock Text="▶" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentFgBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0" />
+                        </Border>
+                        <TextBlock Text="Lumina Emby" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Button x:Name="NavHomeBtn" Style="{StaticResource NavButtonStyle}" Tag="Active" Click="NavHome_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⌂" FontSize="15" Width="22" />
+                            <TextBlock Text="首页" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NavLibraryBtn" Style="{StaticResource NavButtonStyle}" Click="NavLibrary_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⊞" FontSize="14" Width="22" />
+                            <TextBlock Text="全部媒体" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NavFavoritesBtn" Style="{StaticResource NavButtonStyle}" Click="NavFavorites_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="♡" FontSize="14" Width="22" />
+                            <TextBlock Text="收藏" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NavLocalBtn" Style="{StaticResource NavButtonStyle}" Click="NavLocal_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="📁" FontSize="13" Width="22" />
+                            <TextBlock Text="本地播放" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Scrollable Emby Libraries (Never clips Settings or Theme Switch!) -->
+                <Grid Grid.Row="1" Margin="10,4,10,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" x:Name="LibrariesHeaderLabel" Text="媒体库" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="12,6,0,6" Visibility="Collapsed" />
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="SidebarLibrariesPanel" />
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Pinned Footer: Server Status + Settings + Black/White Theme Switch -->
+                <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="10,10,10,12">
+                    <StackPanel>
+                        <Button x:Name="NavSettingsBtn" Style="{StaticResource NavButtonStyle}" Click="NavSettings_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⚙" FontSize="14" Width="22" />
+                                <TextBlock Text="设置与服务器" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Quick Server Status Pill -->
+                        <Border Margin="4,6,4,8" Padding="10,6" CornerRadius="5" Background="{DynamicResource CardSurfaceBrush}"
+                                BorderBrush="{DynamicResource BorderHairlineBrush}" BorderThickness="1" Cursor="Hand"
+                                MouseLeftButtonUp="ServerBadge_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="ServerStatusDot" Width="8" Height="8" Fill="{DynamicResource TextMutedBrush}" Margin="0,0,8,0" />
+                                <TextBlock x:Name="ServerStatusText" Text="未连接 Emby" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Dual Theme Segmented Switch (Dark / Light) -->
+                        <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                BorderThickness="1" CornerRadius="5" Padding="3" Margin="4,0,4,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="ThemeDarkSegBtn" Grid.Column="0" Content="深色" Height="26" FontSize="12"
+                                        Style="{StaticResource SubtleButtonStyle}" BorderThickness="0" Padding="0" Click="SetDarkTheme_Click" />
+                                <Button x:Name="ThemeLightSegBtn" Grid.Column="1" Content="浅色" Height="26" FontSize="12"
+                                        Style="{StaticResource SubtleButtonStyle}" BorderThickness="0" Padding="0" Click="SetLightTheme_Click" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Right Main Content Surface (WinUI 3 Inset Rounded Corner Layer) -->
+            <Border Grid.Column="1" Background="{DynamicResource PageSurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderHairlineBrush}" BorderThickness="1,1,0,0"
+                    CornerRadius="10,0,0,0" Margin="0,6,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="54" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Search & Command Bar -->
+                    <Grid Grid.Row="0" Margin="28,0,28,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="BackPageBtn" Grid.Column="0" Content="← 返回" Style="{StaticResource SubtleButtonStyle}"
+                                Height="32" Margin="0,0,12,0" Visibility="Collapsed" Click="BackFromDetail_Click" />
+
+                        <Grid Grid.Column="1" MaxWidth="440" HorizontalAlignment="Left" VerticalAlignment="Center" Width="380">
+                            <TextBox x:Name="GlobalSearchBox" Height="34" VerticalContentAlignment="Center" Padding="10,0,34,0"
+                                     KeyDown="GlobalSearchBox_KeyDown" />
+                            <TextBlock Text="搜索电影、剧集、演员... (按回车)" IsHitTestVisible="False"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" x:Name="SearchPlaceholder" />
+                            <Button Content="🔍" HorizontalAlignment="Right" Width="32" Height="32"
+                                    Background="Transparent" BorderThickness="0" Cursor="Hand" Click="SearchBtn_Click" />
+                        </Grid>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="刷新" Style="{StaticResource SubtleButtonStyle}" Height="32" Click="RefreshCurrentView_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Page Content Host -->
+                    <Grid Grid.Row="1">
+                        <!-- 1. Home View (Mambo-style Hero + Continue Watching + Latest) -->
+                        <ScrollViewer x:Name="ViewHome" VerticalScrollBarVisibility="Auto" Padding="28,6,28,36">
+                            <StackPanel>
+                                <!-- Empty Server Onboarding Banner -->
+                                <Border x:Name="HomeOnboardingBanner" Background="{DynamicResource CardSurfaceBrush}"
+                                        BorderBrush="{DynamicResource BorderHairlineBrush}" BorderThickness="1"
+                                        CornerRadius="10" Padding="30" Margin="0,0,0,24">
+                                    <StackPanel>
+                                        <TextBlock Text="欢迎使用 Lumina Emby 原生客户端" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                        <TextBlock Text="基于原生 .NET 9 WinUI 3 Fluent 界面 + 内置 libmpv 硬件解码引擎。支持 AC3/DTS/TrueHD 全音轨解码、画质码率实时切换、双语 ASS/SRT/PGS 字幕渲染。"
+                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13.5" Margin="0,0,0,18" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="连接 Emby 服务器" Style="{StaticResource AccentButtonStyle}" Margin="0,0,10,0" Click="NavSettings_Click" />
+                                            <Button Content="打开本地视频测试" Style="{StaticResource SubtleButtonStyle}" Click="OpenLocalVideo_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Hero Showcase Card -->
+                                <Border x:Name="HomeHeroCard" Height="290" CornerRadius="10" ClipToBounds="True"
+                                        BorderBrush="{DynamicResource BorderHairlineBrush}" BorderThickness="1"
+                                        Margin="0,0,0,26" Visibility="Collapsed">
+                                    <Grid>
+                                        <Image x:Name="HeroBackdropImg" Stretch="UniformToFill" />
+
+                                        <!-- Dynamic Scrim overlay -->
+                                        <Border Background="{DynamicResource HeroOverlayStartBrush}" Width="560" HorizontalAlignment="Left" Opacity="0.88" />
+                                        <StackPanel VerticalAlignment="Bottom" Margin="30,0,0,28" MaxWidth="520" HorizontalAlignment="Left">
+                                            <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="4" Padding="8,3" HorizontalAlignment="Left" Margin="0,0,0,8">
+                                                <TextBlock Text="精选推荐" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                            </Border>
+                                            <TextBlock x:Name="HeroTitleText" FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+                                            <TextBlock x:Name="HeroMetaText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                                            <TextBlock x:Name="HeroOverviewText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis" Margin="0,0,0,16" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="▶ 立即播放" Style="{StaticResource AccentButtonStyle}" Margin="0,0,10,0" Click="HeroPlay_Click" />
+                                                <Button Content="查看详情" Style="{StaticResource SubtleButtonStyle}" Click="HeroDetail_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Continue Watching (16:9 Landscape Cards) -->
+                                <TextBlock x:Name="ResumeSectionHeader" Text="继续观看" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" Visibility="Collapsed" />
+                                <WrapPanel x:Name="ResumePanel" Margin="0,0,0,26" />
+
+                                <!-- Latest Added (2:3 Poster Grid) -->
+                                <TextBlock x:Name="LatestSectionHeader" Text="最近添加" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" Visibility="Collapsed" />
+                                <WrapPanel x:Name="LatestPanel" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- 2. Library & Search View -->
+                        <ScrollViewer x:Name="ViewLibrary" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="28,6,28,36">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,16">
+                                    <TextBlock x:Name="LibraryPageTitle" Text="全部媒体" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="LibrarySortCombo" HorizontalAlignment="Right" Width="160" Height="32"
+                                              SelectionChanged="LibrarySortCombo_SelectionChanged">
+                                        <ComboBoxItem Content="最近添加" Tag="DateCreated:Descending" IsSelected="True" />
+                                        <ComboBoxItem Content="评分最高" Tag="CommunityRating:Descending" />
+                                        <ComboBoxItem Content="上映年份" Tag="PremiereDate:Descending" />
+                                        <ComboBoxItem Content="名称 A-Z" Tag="SortName:Ascending" />
+                                    </ComboBox>
+                                </Grid>
+                                <WrapPanel x:Name="LibraryItemsPanel" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- 3. Detail & Episodes View (Mambo-style Full Page with MediaSource/Audio/Sub Pre-select) -->
+                        <ScrollViewer x:Name="ViewDetail" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="28,6,28,36">
+                            <StackPanel>
+                                <Border CornerRadius="10" Background="{DynamicResource CardSurfaceBrush}"
+                                        BorderBrush="{DynamicResource BorderHairlineBrush}" BorderThickness="1"
+                                        Padding="24" Margin="0,0,0,22">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="180" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0" Width="165" Height="246" CornerRadius="8" ClipToBounds="True"
+                                                Background="{DynamicResource AppMicaBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                            <Image x:Name="DetailPosterImg" Stretch="UniformToFill" />
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                                            <TextBlock x:Name="DetailTitleText" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                            <TextBlock x:Name="DetailMetaText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
+                                            <TextBlock x:Name="DetailOverviewText" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,16" />
+
+                                            <!-- Pre-play Version & Quality Selectors -->
+                                            <WrapPanel x:Name="DetailMediaOptionsPanel" Margin="0,0,0,16">
+                                                <StackPanel Margin="0,0,14,8">
+                                                    <TextBlock Text="片源版本" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                                                    <ComboBox x:Name="DetailVersionCombo" MinWidth="220" Height="32" />
+                                                </StackPanel>
+                                                <StackPanel Margin="0,0,14,8">
+                                                    <TextBlock Text="播放画质 / 码率" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                                                    <ComboBox x:Name="DetailQualityCombo" MinWidth="185" Height="32" />
+                                                </StackPanel>
+                                            </WrapPanel>
+
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="DetailPlayBtn" Content="▶ 立即播放" Style="{StaticResource AccentButtonStyle}" Margin="0,0,10,0" Click="DetailPlay_Click" />
+                                                <Button x:Name="DetailFavBtn" Content="♡ 收藏" Style="{StaticResource SubtleButtonStyle}" Click="DetailFav_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Series Seasons & Episodes Section -->
+                                <StackPanel x:Name="DetailSeriesSection" Visibility="Collapsed">
+                                    <WrapPanel x:Name="SeasonTabsPanel" Margin="0,0,0,14" />
+                                    <StackPanel x:Name="EpisodesListPanel" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- 4. Local Playback View -->
+                        <ScrollViewer x:Name="ViewLocal" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="28,6,28,36">
+                            <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+                                <TextBlock Text="本地播放" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+                                <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                        BorderThickness="1" CornerRadius="10" Padding="36" Margin="0,0,0,22">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="拖入本地视频或字幕文件到窗口任意位置" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                                        <TextBlock Text="由内置 libmpv 原生硬解：完整支持 MKV / MP4 / 10bit HEVC / AC3 / DTS / TrueHD / ASS 特效与 PGS 蓝光字幕"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,18" />
+                                        <Button Content="选择本地视频文件" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="OpenLocalVideo_Click" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="最近播放" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <StackPanel x:Name="RecentLocalPanel" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- 5. Settings View (Windows 11 SettingsCard Stack) -->
+                        <ScrollViewer x:Name="ViewSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="28,6,28,36">
+                            <StackPanel MaxWidth="840" HorizontalAlignment="Left">
+                                <TextBlock Text="设置" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,18" />
+
+                                <!-- Theme Card -->
+                                <TextBlock Text="外观主题" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,20">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="应用主题模式 (快捷键 T 快速切换)" FontSize="14" FontWeight="SemiBold" />
+                                            <TextBlock Text="原生 Windows 11 Fluent 主题，自动适配窗口标题栏与 Mica 材质" FontSize="12"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ComboBox x:Name="SettingsThemeCombo" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Width="150" Height="32" SelectionChanged="SettingsThemeCombo_SelectionChanged">
+                                            <ComboBoxItem Content="深色模式" Tag="dark" />
+                                            <ComboBoxItem Content="浅色模式" Tag="light" />
+                                            <ComboBoxItem Content="跟随 Windows 系统" Tag="system" />
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Emby Server Card -->
+                                <TextBlock Text="Emby 服务器连接" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,20">
+                                    <StackPanel>
+                                        <TextBlock Text="服务器地址 (例如 http://192.168.1.10:8096 或 https://emby.example.com)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <TextBox x:Name="ServerUrlBox" Height="34" Margin="0,0,0,12" />
+
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="用户名" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                <TextBox x:Name="ServerUserBox" Height="34" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="密码 (若使用 API Key 登录可留空)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                <PasswordBox x:Name="ServerPassBox" Height="34" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Text="或者使用 API Key 登录 (选填，填写后优先使用 API Key)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <TextBox x:Name="ServerApiKeyBox" Height="34" Margin="0,0,0,14" />
+
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="ConnectServerBtn" Content="连接并保存服务器" Style="{StaticResource AccentButtonStyle}" Click="ConnectServer_Click" />
+                                            <TextBlock x:Name="ConnectStatusLabel" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+
+                                        <StackPanel x:Name="SavedServersPanel" Margin="0,14,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Playback Engine Card -->
+                                <TextBlock Text="播放与解码 (libmpv)" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,20">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,14">
+                                            <StackPanel>
+                                                <TextBlock Text="默认画质与码率" FontSize="14" FontWeight="SemiBold" />
+                                                <TextBlock Text="默认优先原画直连 (Direct Play)，公网弱网环境可切换为 1080p / 720p 转码" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <ComboBox x:Name="SettingsQualityCombo" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                      Width="200" Height="32" SelectionChanged="SettingsQualityCombo_SelectionChanged" />
+                                        </Grid>
+                                        <CheckBox x:Name="SettingsHwdecCheck" Content="启用 GPU 硬件解码 (D3D11VA / auto-safe，降低 CPU 占用)"
+                                                  IsChecked="True" Checked="SettingsHwdec_Changed" Unchecked="SettingsHwdec_Changed" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Shortcuts Card -->
+                                <TextBlock Text="播放器快捷键" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="18">
+                                    <UniformGrid Columns="2">
+                                        <TextBlock Text="Space / 单击画面：播放 / 暂停" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="← / →：快退 / 快进 10 秒" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="↑ / ↓ / 滚轮：调节音量" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="F / 双击画面：切换全屏" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="C：显示 / 隐藏字幕" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="S：一键互换主/副双语字幕" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="[ / ]：字幕时间轴 -0.1s / +0.1s" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="P / T：带字幕截图 / 切换黑白主题" Margin="0,4" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </UniformGrid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ==================== Integrated Native libmpv Cinema Player View ==================== -->
+        <Grid x:Name="PlayerViewGrid" Background="#000000" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Video Viewport + Docked Top/Bottom Fluent Controls (Zero Airspace Overlap!) -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Top Bar -->
+                <Grid Grid.Row="0" Background="#1A1A1A">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0" Content="← 返回" Style="{StaticResource PlayerBtnStyle}" Margin="10,0,8,0" Click="PlayerBack_Click" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="PlayerTitleText" Text="" Foreground="#FFFFFF" FontSize="14.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="520" VerticalAlignment="Center" />
+                        <Border Background="#26FFFFFF" CornerRadius="4" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="PlayerStreamInfoText" Text="libmpv" Foreground="#C8FFFFFF" FontSize="11.5" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Button x:Name="PrevEpisodeBtn" Content="上一集" Style="{StaticResource PlayerBtnStyle}" Visibility="Collapsed" Click="PrevEpisode_Click" />
+                        <Button x:Name="NextEpisodeBtn" Content="下一集" Style="{StaticResource PlayerBtnStyle}" Visibility="Collapsed" Click="NextEpisode_Click" />
+                        <Button x:Name="ToggleSubDrawerBtn" Content="字幕与台词面板" Style="{StaticResource PlayerBtnStyle}" Tag="Active" Click="ToggleSubDrawer_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Native libmpv Hardware Video Viewport (HwndHost) -->
+                <Border Grid.Row="1" x:Name="VideoHostContainer" Background="#000000" />
+
+                <!-- Bottom Sleek MediaTransportControls -->
+                <Border Grid.Row="2" Background="#1C1C1C" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,8,14,10">
+                    <StackPanel>
+                        <!-- Seek Slider + Time -->
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="PlayerCurTimeText" Grid.Column="0" Text="00:00:00" Foreground="#D8FFFFFF"
+                                       FontFamily="Cascadia Code, Consolas" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Slider x:Name="PlayerSeekSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="0"
+                                    VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                                    PreviewMouseDown="SeekSlider_MouseDown" PreviewMouseUp="SeekSlider_MouseUp" />
+                            <TextBlock x:Name="PlayerTotalTimeText" Grid.Column="2" Text="00:00:00" Foreground="#99FFFFFF"
+                                       FontFamily="Cascadia Code, Consolas" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </Grid>
+
+                        <!-- Transport Buttons + Quality/Bitrate + Audio + Speed + Subtitle + Fullscreen -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="PlayPauseBtn" Content="⏸" Width="38" FontSize="15" Style="{StaticResource PlayerBtnStyle}" Click="PlayPause_Click" />
+                                <Button Content="-10s" Style="{StaticResource PlayerBtnStyle}" Click="SeekBack_Click" />
+                                <Button Content="+10s" Style="{StaticResource PlayerBtnStyle}" Click="SeekFwd_Click" />
+                                <Button x:Name="MuteBtn" Content="🔊" Style="{StaticResource PlayerBtnStyle}" Margin="6,0,0,0" Click="Mute_Click" />
+                                <Slider x:Name="VolumeSlider" Width="82" Minimum="0" Maximum="150" Value="90" VerticalAlignment="Center"
+                                        ValueChanged="VolumeSlider_ValueChanged" Margin="2,0,8,0" />
+                                <TextBlock x:Name="VolumeText" Text="90%" Foreground="#AAFFFFFF" FontSize="11.5" VerticalAlignment="Center" Width="34" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Quality & Bitrate Selector -->
+                                <TextBlock Text="画质:" Foreground="#99FFFFFF" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox x:Name="PlayerQualityCombo" Width="158" Height="28" Margin="0,0,8,0"
+                                          SelectionChanged="PlayerQualityCombo_SelectionChanged" />
+
+                                <!-- Audio Track Selector -->
+                                <TextBlock Text="音轨:" Foreground="#99FFFFFF" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox x:Name="PlayerAudioCombo" Width="148" Height="28" Margin="0,0,8,0"
+                                          SelectionChanged="PlayerAudioCombo_SelectionChanged" />
+
+                                <!-- Speed Selector -->
+                                <ComboBox x:Name="PlayerSpeedCombo" Width="74" Height="28" Margin="0,0,6,0"
+                                          SelectionChanged="PlayerSpeedCombo_SelectionChanged">
+                                    <ComboBoxItem Content="0.5x" Tag="0.5" />
+                                    <ComboBoxItem Content="0.75x" Tag="0.75" />
+                                    <ComboBoxItem Content="1.0x" Tag="1.0" IsSelected="True" />
+                                    <ComboBoxItem Content="1.25x" Tag="1.25" />
+                                    <ComboBoxItem Content="1.5x" Tag="1.5" />
+                                    <ComboBoxItem Content="2.0x" Tag="2.0" />
+                                    <ComboBoxItem Content="3.0x" Tag="3.0" />
+                                </ComboBox>
+
+                                <Button x:Name="AbLoopBtn" Content="A-B" Style="{StaticResource PlayerBtnStyle}" Click="AbLoop_Click" />
+                                <Button Content="截图" Style="{StaticResource PlayerBtnStyle}" Click="Screenshot_Click" />
+                                <Button x:Name="FullscreenBtn" Content="⛶" Style="{StaticResource PlayerBtnStyle}" Click="Fullscreen_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Right Docked All-in-One Subtitle Studio & Transcript Sidebar (Follows Black/White Theme!) -->
+            <Border x:Name="SubtitleDrawer" Grid.Column="1" Width="356"
+                    Background="{DynamicResource AppMicaBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="14,12,14,8">
+                        <TextBlock Text="全能字幕中心" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="SubVisToggleBtn" Content="字幕已开" Style="{StaticResource SubtleButtonStyle}" Padding="8,4" FontSize="12" Margin="0,0,6,0" Click="SubVisToggle_Click" />
+                            <Button Content="⇅ 互换" Style="{StaticResource SubtleButtonStyle}" Padding="8,4" FontSize="12" Click="SwapDualSub_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TabControl Grid.Row="1" Margin="8,0,8,10" Background="Transparent" BorderThickness="0">
+                        <!-- Tab 1: Dual Subtitle Tracks & Sync -->
+                        <TabItem Header="双语与同步">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6,10,6,10">
+                                <StackPanel>
+                                    <TextBlock Text="主字幕轨道（底部 · 支持内封 ASS/SRT/PGS 与外挂）" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                    <ComboBox x:Name="PrimarySubCombo" Height="32" Margin="0,0,0,12" SelectionChanged="PrimarySubCombo_SelectionChanged" />
+
+                                    <TextBlock Text="副字幕轨道（顶部 · libmpv 原生双语副轨）" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                    <ComboBox x:Name="SecondarySubCombo" Height="32" Margin="0,0,0,14" SelectionChanged="SecondarySubCombo_SelectionChanged" />
+
+                                    <TextBlock Text="字幕时间轴同步微调 (秒)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0" Content="-0.5s" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="0,0,3,0" Click="SubDelayMinus05_Click" />
+                                        <Button Grid.Column="1" Content="-0.1s" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="0,0,3,0" Click="SubDelayMinus01_Click" />
+                                        <TextBlock x:Name="SubDelayValText" Grid.Column="2" Text="0.0s" MinWidth="46" TextAlignment="Center" VerticalAlignment="Center" FontFamily="Cascadia Code, Consolas" FontSize="12.5" />
+                                        <Button Grid.Column="3" Content="+0.1s" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="3,0,0,0" Click="SubDelayPlus01_Click" />
+                                        <Button Grid.Column="4" Content="+0.5s" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="3,0,0,0" Click="SubDelayPlus05_Click" />
+                                    </Grid>
+
+                                    <Button Content="复位时间轴偏移 (0.0s)" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,0,14" Click="SubDelayReset_Click" />
+
+                                    <TextBlock Text="外挂字幕防乱码编码 (修改后重加载生效)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                    <ComboBox x:Name="SubCodepageCombo" Height="32" Margin="0,0,0,14" SelectionChanged="SubCodepageCombo_SelectionChanged">
+                                        <ComboBoxItem Content="智能自动检测 (auto)" Tag="auto" IsSelected="True" />
+                                        <ComboBoxItem Content="UTF-8" Tag="utf-8" />
+                                        <ComboBoxItem Content="简体中文 (GB18030 / GBK)" Tag="gb18030" />
+                                        <ComboBoxItem Content="繁体中文 (Big5)" Tag="big5" />
+                                        <ComboBoxItem Content="日文 (Shift-JIS)" Tag="shift-jis" />
+                                    </ComboBox>
+
+                                    <Button Content="+ 加载本地外挂字幕 (SRT/ASS/VTT)" Style="{StaticResource AccentButtonStyle}" Margin="0,0,0,8" Click="LoadLocalSub_Click" />
+                                    <Button Content="刷新当前轨道列表" Style="{StaticResource SubtleButtonStyle}" Click="RefreshMpvTracks_Click" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- Tab 2: Subtitle Style Studio -->
+                        <TabItem Header="样式">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6,10,6,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="字号缩放比例" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock x:Name="SubScaleValText" Text="1.00x" HorizontalAlignment="Right" FontSize="12" />
+                                    </Grid>
+                                    <Slider x:Name="SubScaleSlider" Minimum="0.5" Maximum="2.0" Value="1.0" Margin="0,0,0,12" ValueChanged="SubStyle_Changed" />
+
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="垂直位置 (越小越靠上)" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock x:Name="SubPosValText" Text="96%" HorizontalAlignment="Right" FontSize="12" />
+                                    </Grid>
+                                    <Slider x:Name="SubPosSlider" Minimum="60" Maximum="100" Value="96" Margin="0,0,0,12" ValueChanged="SubStyle_Changed" />
+
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="描边粗细" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock x:Name="SubBorderValText" Text="2.5" HorizontalAlignment="Right" FontSize="12" />
+                                    </Grid>
+                                    <Slider x:Name="SubBorderSlider" Minimum="0" Maximum="5" Value="2.5" Margin="0,0,0,12" ValueChanged="SubStyle_Changed" />
+
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="背景黑底不透明度" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock x:Name="SubBackValText" Text="0%" HorizontalAlignment="Right" FontSize="12" />
+                                    </Grid>
+                                    <Slider x:Name="SubBackSlider" Minimum="0" Maximum="90" Value="0" Margin="0,0,0,12" ValueChanged="SubStyle_Changed" />
+
+                                    <TextBlock Text="主字幕颜色预设" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <UniformGrid Columns="4" Margin="0,0,0,14">
+                                        <Button Content="纯白" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="0,0,4,0" Tag="#FFFFFFFF" Click="SubColorPreset_Click" />
+                                        <Button Content="琥珀黄" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="0,0,4,0" Tag="#FFF7D060" Click="SubColorPreset_Click" />
+                                        <Button Content="冰蓝" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Margin="0,0,4,0" Tag="#FFA8D8FF" Click="SubColorPreset_Click" />
+                                        <Button Content="柔和灰" Style="{StaticResource SubtleButtonStyle}" Padding="4,5" Tag="#FFD8DCE6" Click="SubColorPreset_Click" />
+                                    </UniformGrid>
+
+                                    <TextBlock Text="ASS 特效字幕样式覆盖模式" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                    <ComboBox x:Name="SubAssOverrideCombo" Height="32" Margin="0,0,0,14" SelectionChanged="SubAssOverride_Changed">
+                                        <ComboBoxItem Content="保留 ASS 原生特效 (推荐)" Tag="no" IsSelected="True" />
+                                        <ComboBoxItem Content="覆盖字体与字号" Tag="yes" />
+                                        <ComboBoxItem Content="强制完全覆盖样式" Tag="force" />
+                                    </ComboBox>
+
+                                    <Button Content="恢复默认样式" Style="{StaticResource SubtleButtonStyle}" Click="ResetSubStyle_Click" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- Tab 3: Interactive Transcript Search -->
+                        <TabItem Header="台词检索">
+                            <Grid Margin="2,8,2,2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TranscriptSearchBox" Height="30" VerticalContentAlignment="Center" Padding="8,0"
+                                             TextChanged="TranscriptSearchBox_TextChanged" />
+                                    <Button x:Name="RepeatCueBtn" Grid.Column="1" Content="单句循环" Style="{StaticResource SubtleButtonStyle}"
+                                            Padding="8,4" FontSize="12" Margin="6,0,0,0" Click="RepeatCue_Click" />
+                                </Grid>
+                                <ListBox x:Name="TranscriptListBox" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         SelectionChanged="TranscriptListBox_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource BorderHairlineBrush}"
+                                                    BorderThickness="1" CornerRadius="6" Padding="9,7" Margin="0,0,0,5">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding TimeLabel}" FontSize="11" FontFamily="Cascadia Code, Consolas"
+                                                               Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,2" />
+                                                    <TextBlock Text="{Binding Text}" FontSize="12.5" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Tab 4: Emby Online Subtitles Search -->
+                        <TabItem Header="在线字幕">
+                            <Grid Margin="2,8,2,2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="RemoteSubLangCombo" Height="32">
+                                        <ComboBoxItem Content="中文 (Chinese)" Tag="chi" IsSelected="True" />
+                                        <ComboBoxItem Content="英文 (English)" Tag="eng" />
+                                        <ComboBoxItem Content="日文 (Japanese)" Tag="jpn" />
+                                    </ComboBox>
+                                    <Button Grid.Column="1" Content="搜索" Style="{StaticResource AccentButtonStyle}"
+                                            Margin="8,0,0,0" Padding="14,5" Click="SearchRemoteSub_Click" />
+                                </Grid>
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="RemoteSubResultsPanel">
+                                        <TextBlock Text="点击“搜索”调用 Emby 服务端在线字幕插件检索并直接下载挂载。"
+                                                   TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Floating Status Toast -->
+        <Border x:Name="ToastBanner" Background="{DynamicResource CardSurfaceBrush}"
+                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                CornerRadius="6" Padding="16,9" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,24" Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock x:Name="ToastText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+        </Border>
+    </Grid>
+</Window>
